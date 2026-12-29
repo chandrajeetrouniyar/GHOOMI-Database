@@ -77,12 +77,18 @@ async function connectToDatabase(uriOverride) {
     await mongoose.connect(uri, {
       dbName: env.dbName,
       autoIndex: false,
+      autoCreate: false,
       serverSelectionTimeoutMS: 8000,
     })
 
     lastConnectionError = null
     console.log(`[MongoDB] Connected to database "${mongoose.connection.name}"`)
-    await syncAllIndexesSafely()
+    if (env.syncIndexesOnBoot) {
+      console.log('[MongoDB] Automatic index synchronization enabled.')
+      await syncAllIndexesSafely()
+    } else {
+      console.log('[MongoDB] Automatic index synchronization skipped (SYNC_INDEXES_ON_BOOT=false).')
+    }
     return { connected: true, dbName: mongoose.connection.name }
   } catch (err) {
     lastConnectionError = err && err.message ? err.message : 'Unable to connect to MongoDB'
